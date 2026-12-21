@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>karada スマホ見本</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23131921'/%3E%3Cg transform='translate%2814 8%29'%3E%3Cpath d='M21 0H38L17 40H0Z' fill='%23f07c1e'/%3E%3Cpath d='M33 17L15 48L17 40L28 20Z' fill='%23fbbd55'/%3E%3C/g%3E%3C/svg%3E">
+<!-- 確認用：今の試作サイト（index.html）を、iPhoneと同じ大きさの枠の中で動かす。サイト本体ではない -->
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:#e9eaee;color:#16181d;font:15px/1.6 system-ui,-apple-system,"Hiragino Sans",sans-serif;display:flex;gap:48px;align-items:center;justify-content:center;padding:12px}
+.note{max-width:300px}.note h1{font-size:22px;margin:0 0 8px}.note p,.note li{color:#5b6170}.note ol{padding-left:1.3em}
+.cell{--s:1;flex:none;width:calc(414px*var(--s));height:calc(868px*var(--s))}
+.phone{width:414px;height:868px;border:12px solid #111;border-radius:50px;overflow:hidden;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.25);transform:scale(var(--s));transform-origin:0 0}
+iframe{width:390px;height:844px;border:0;display:block}
+@media (max-height:900px){.cell{--s:.85}}
+@media (max-height:760px){.cell{--s:.78}}
+@media (max-height:660px){.cell{--s:.66}}
+</style></head><body>
+<div class="note"><h1>karada スマホ見本</h1><p>iPhoneと同じ大きさ（390×844）で、今の試作サイトをそのまま触れます。</p><ol>
+<li>2段目の「カート」の左のベルを押すと、お知らせが画面の中に出ます</li>
+<li>下へスクロールすると、上の段（ロゴ・アイコン・検索）がたたまれます。少し戻ると全部出ます</li>
+<li>トップの帯は3秒ずつ切りかわります</li></ol></div>
+<div class="cell"><div class="phone"><iframe id="f" title="karada 試作サイト（スマホ）"></iframe></div></div>
+<script>
+// オープニングの3D演出は飛ばし、いつも最新の見た目で開く
+const f = document.getElementById("f");
+f.src = "index.html?v=" + Date.now();
+f.addEventListener("load", () => {
+  const d = f.contentDocument;
+  d.getElementById("intro")?.remove();
+  d.documentElement.classList.remove("intro-lock");
+});
+</script>
+</body></html>
