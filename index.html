@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
   <meta name="robots" content="noindex, nofollow">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>karada｜体づくりのすべてを、ひとつに。</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23131921'/%3E%3Cg transform='translate%2814 8%29'%3E%3Cpath d='M21 0H38L17 40H0Z' fill='%23f07c1e'/%3E%3Cpath d='M33 17L15 48L17 40L28 20Z' fill='%23fbbd55'/%3E%3C/g%3E%3C/svg%3E">
@@ -1371,6 +1371,20 @@ button:disabled, .btn-primary[disabled] { filter: none; box-shadow: none; }
   .cat-banner, .cat-banner:nth-child(n+4) { grid-column: auto; }
 }
 
+/* ---- 成分と体質で絞る（サプリ・食品） ---- */
+.ing-panel summary { cursor: pointer; font-weight: 700; padding: 2px 0; }
+.ing-panel[open] summary { margin-bottom: 8px; }
+.ing-hint { margin: -2px 0 8px; }
+
+/* ---- 予算から選ぶ ---- */
+.budget-form .filter-row { margin-bottom: 10px; }
+.budget-input { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; font-size: 14px; }
+.budget-input input { width: 110px; padding: 6px 8px; border: 1px solid var(--line, #ccc); border-radius: 6px; font: inherit; }
+.budget-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin: 10px 0; }
+.budget-month { margin: 6px 2px 0; line-height: 1.5; }
+.budget-link { margin: 4px 0 0; }
+.ing-panel .filter-label, .budget-form .filter-label { width: auto; min-width: 72px; white-space: nowrap; }
+
 </style>
 </head>
 <body>
@@ -1426,6 +1440,7 @@ button:disabled, .btn-primary[disabled] { filter: none; box-shadow: none; }
       <a href="#/goal/health" data-i18n>健康</a>
       <span class="nav-sep"></span>
       <a href="#/shindan" data-i18n>体づくり診断</a>
+      <a href="#/budget" data-i18n>予算から選ぶ</a>
       <a href="#/info" data-i18n>体づくり情報</a>
     </nav>
   </header>
@@ -1630,6 +1645,30 @@ const GOALS = [
     lead: "不足しがちな栄養を補い、体のケアも忘れずに。" },
 ];
 
+// 1回・1日あたりの値段：同じ種類（sub）の商品は、同じ単位でくらべる
+//  by: "units" → 1つの商品に入っている回数（商品の units）で割る／"protein" → たんぱく質の量（proteinG）で割る
+//  ここにない種類（ジム用品・ウェアなど、使うたびになくならない物）は出さない
+const UNIT_RULES = {
+  "プロテイン": { label: "1食あたり", by: "units" },
+  "アミノ酸": { label: "1食あたり", by: "units" },
+  "クレアチン": { label: "1回5gあたり", by: "units" },
+  "ビタミン・ミネラル": { label: "1日あたり", by: "units" },
+  "プロテインバー": { label: "たんぱく質1gあたり", by: "protein" },
+  "鶏むね・惣菜": { label: "たんぱく質1gあたり", by: "protein" },
+  "ドリンク": { label: "たんぱく質1gあたり", by: "protein" },
+  "低糖質": { label: "1個あたり", by: "units" },
+};
+
+// 成分で絞る（サプリ・食品）：商品の sweetener（甘味料）・allergens（アレルゲン）・origin（製造国）・lactose（乳糖：あり／少ない／なし）
+//  artificial：人工甘味料として扱うもの／allergens：「含まない」で絞れるアレルゲン
+const INGREDIENT_FILTER = {
+  artificial: ["スクラロース", "アセスルファムK", "アスパルテーム"],
+  allergens: ["乳", "大豆", "小麦", "卵"],
+};
+
+// 予算から選ぶ：1か月あたりの金額は「1つの値段 × 30日 ÷ 何日分（lasts）」。予算の候補（円）
+const BUDGET = { presets: [3000, 5000, 10000], days: 30 };
+
 // 出店しているお店。送料はお店ごとに1回だけかかる（同じお店の商品はまとめて発送）
 // freeOver：このお店で何円以上買うと送料無料か（お店が必ず決めて書く）
 // remoteFreeOver：沖縄・離島へのお届けで、何円以上なら送料無料か（お店が必ず決めて書く）
@@ -1652,6 +1691,7 @@ const PRODUCTS = [
   // ---- サプリ ----
   { id: "p01", cat: "supplement", sub: "プロテイン", brand: "MUSCLE LAB", name: "ホエイプロテイン 1kg ミルクチョコ",
     lasts: 30, goals: ["bulk", "cut", "home"], rating: 4.6, reviews: 1284, tag: "人気No.1",
+    units: 33, sweetener: ["スクラロース"], allergens: ["乳", "大豆"], origin: "日本", lactose: "あり",
     spec: { "内容量": "1kg（約33食）", "1食あたりたんぱく質": "21g", "1食あたりカロリー": "115kcal" },
     proteinG: 693,
     desc: "溶けやすく飲みやすい、毎日続けるための定番ホエイ。トレーニング後や朝食のプラスに。",
@@ -1662,6 +1702,7 @@ const PRODUCTS = [
     ] },
   { id: "p02", cat: "supplement", sub: "プロテイン", brand: "GREEN FORM", name: "ソイプロテイン 1kg きなこ",
     lasts: 40, goals: ["cut", "health"], rating: 4.3, reviews: 512,
+    units: 40, sweetener: ["ステビア"], allergens: ["大豆"], origin: "日本", lactose: "なし",
     spec: { "内容量": "1kg（約40食）", "1食あたりたんぱく質": "18g", "1食あたりカロリー": "95kcal" },
     proteinG: 720,
     desc: "腹持ちのよい植物性たんぱく。減量中の間食代わりにも。",
@@ -1671,6 +1712,7 @@ const PRODUCTS = [
     ] },
   { id: "p03", cat: "supplement", sub: "プロテイン", brand: "IRON TABLE", name: "ウェイトゲイナー 3kg バニラ",
     lasts: 30, goals: ["bulk"], rating: 4.1, reviews: 233,
+    units: 30, sweetener: ["スクラロース", "アセスルファムK"], allergens: ["乳", "小麦"], origin: "アメリカ", lactose: "あり",
     spec: { "内容量": "3kg（約30食）", "1食あたりたんぱく質": "30g", "1食あたりカロリー": "420kcal" },
     proteinG: 900,
     desc: "食が細くて体重が増えにくい人向け。たんぱく質と炭水化物を一度に。",
@@ -1678,8 +1720,19 @@ const PRODUCTS = [
       { store: "official", price: 6480, point: 3 },
       { store: "fitmart", price: 6280, point: 1 },
     ] },
+  { id: "p07", cat: "supplement", sub: "プロテイン", brand: "PURE BASE", name: "WPI ホエイプロテイン 1kg プレーン",
+    lasts: 33, goals: ["bulk", "cut", "health"], rating: 4.5, reviews: 318, tag: "乳糖ひかえめ",
+    units: 33, sweetener: [], allergens: ["乳"], origin: "ドイツ", lactose: "少ない",
+    spec: { "内容量": "1kg（約33食）", "1食あたりたんぱく質": "26g", "1食あたりカロリー": "110kcal" },
+    proteinG: 858,
+    desc: "乳糖を減らしたWPI（ホエイの一種）。甘味料なしのプレーン味で、牛乳でおなかがゆるくなる人にも。",
+    offers: [
+      { store: "official", price: 4980, point: 3 },
+      { store: "fitmart", price: 4780, point: 1 },
+    ] },
   { id: "p04", cat: "supplement", sub: "アミノ酸", brand: "MUSCLE LAB", name: "EAA パウダー 500g グレープ",
     lasts: 30, goals: ["bulk", "cut"], rating: 4.4, reviews: 640,
+    units: 50, sweetener: ["スクラロース"], allergens: [], origin: "日本", lactose: "なし",
     spec: { "内容量": "500g（約50回分）", "1回あたり": "10g" },
     desc: "トレーニング中に飲める必須アミノ酸。すっきりした味で水に溶けやすい。",
     offers: [
@@ -1689,6 +1742,7 @@ const PRODUCTS = [
     ] },
   { id: "p05", cat: "supplement", sub: "クレアチン", brand: "PURE BASE", name: "クレアチン モノハイドレート 300g",
     lasts: 60, goals: ["bulk"], rating: 4.7, reviews: 905, tag: "コスパ",
+    units: 60, sweetener: [], allergens: [], origin: "ドイツ", lactose: "なし",
     spec: { "内容量": "300g（約60回分）", "1回あたり": "5g" },
     desc: "高重量・短時間の力を後押しする定番サプリ。味なしで何にでも混ぜられる。",
     offers: [
@@ -1697,6 +1751,7 @@ const PRODUCTS = [
     ] },
   { id: "p06", cat: "supplement", sub: "ビタミン・ミネラル", brand: "GREEN FORM", name: "マルチビタミン&ミネラル 90日分",
     lasts: 90, goals: ["health", "cut"], rating: 4.2, reviews: 388,
+    units: 90, sweetener: [], allergens: [], origin: "アメリカ", lactose: "なし",
     spec: { "内容量": "180粒（90日分）", "1日の目安": "2粒" },
     desc: "食事で偏りがちなビタミン・ミネラルをまとめて。",
     offers: [
@@ -1707,6 +1762,7 @@ const PRODUCTS = [
   // ---- 食品 ----
   { id: "f01", cat: "food", sub: "プロテインバー", brand: "BAR WORKS", name: "プロテインバー チョコ 12本",
     lasts: 12, goals: ["cut", "home", "bulk"], rating: 4.5, reviews: 1520, tag: "人気",
+    units: 12, sweetener: ["スクラロース"], allergens: ["乳", "大豆", "小麦"], origin: "日本", lactose: "あり",
     spec: { "内容量": "12本", "1本あたりたんぱく質": "15g", "1本あたりカロリー": "190kcal" },
     proteinG: 180,
     desc: "持ち歩ける間食。小腹が空いたときのお菓子の置きかえに。",
@@ -1717,6 +1773,7 @@ const PRODUCTS = [
     ] },
   { id: "f02", cat: "food", sub: "鶏むね・惣菜", brand: "DAILY CHICKEN", name: "サラダチキン 5種アソート 20袋",
     lasts: 20, goals: ["cut", "bulk", "health"], rating: 4.4, reviews: 870,
+    units: 20, sweetener: [], allergens: [], origin: "日本", lactose: "なし",
     spec: { "内容量": "100g × 20袋", "1袋あたりたんぱく質": "23g", "1袋あたりカロリー": "110kcal" },
     proteinG: 460,
     desc: "冷凍でストックできる高たんぱくおかず。開けてすぐ食べられる。",
@@ -1726,6 +1783,7 @@ const PRODUCTS = [
     ] },
   { id: "f03", cat: "food", sub: "低糖質", brand: "LOW&FIT", name: "低糖質パン 30個セット",
     lasts: 30, goals: ["cut", "health"], rating: 4.0, reviews: 301,
+    units: 30, sweetener: ["スクラロース"], allergens: ["小麦", "卵", "乳", "大豆"], origin: "日本", lactose: "あり",
     spec: { "内容量": "30個", "1個あたり糖質": "2.1g", "1個あたりカロリー": "75kcal" },
     desc: "朝食の糖質をぐっと減らせる。トースターで温めるとおいしい。",
     offers: [
@@ -1734,6 +1792,7 @@ const PRODUCTS = [
     ] },
   { id: "f04", cat: "food", sub: "ドリンク", brand: "MUSCLE LAB", name: "プロテインドリンク 200ml × 24本",
     lasts: 24, goals: ["home", "health", "bulk"], rating: 4.3, reviews: 455,
+    units: 24, sweetener: ["スクラロース", "アセスルファムK"], allergens: ["乳"], origin: "日本", lactose: "少ない",
     spec: { "内容量": "200ml × 24本", "1本あたりたんぱく質": "15g" },
     proteinG: 360,
     desc: "シェイカーいらず。冷やしてそのまま飲める。",
@@ -3625,6 +3684,64 @@ const TR = {
   "承認すると、会社にカードでのお支払いの案内がメールで届きます。お支払いが済んでから掲載します。": ["When approved, the company gets card payment instructions by email. The listing goes live after payment.", "批准后，公司会通过邮件收到信用卡付款的通知。付款完成后再刊登。", "승인하면 회사에 카드 결제 안내가 메일로 갑니다. 결제가 끝난 뒤 게재합니다."],
   "承認しました。お支払いの案内が届きます。": ["Approved. Payment instructions will be sent.", "已批准。将发送付款通知。", "승인했습니다. 결제 안내가 갑니다."],
   "出店していない会社のお申し込みはこちら": ["Companies without a shop: apply here", "未开店的公司请在此申请", "입점하지 않은 회사의 신청은 여기"],
+  // ===== 1回あたりの値段・成分で絞る・予算から選ぶ =====
+  "なし": ["None", "无", "없음"],
+  "1回・1日あたりが安い順": ["Lowest cost per serving/day", "按每次·每天价格从低到高", "1회·1일당 저렴한 순"],
+  "乳糖が少ない・入っていない": ["Low or no lactose", "低乳糖·不含乳糖", "유당 적음·없음"],
+  "{a}を含まない": ["No {a}", "不含{a}", "{a} 미포함"],
+  "製造国": ["Made in", "生产国", "제조국"],
+  "成分と体質で絞る": ["Filter by ingredients and body needs", "按成分与体质筛选", "성분·체질로 좁히기"],
+  "乳糖": ["Lactose", "乳糖", "유당"],
+  "牛乳でおなかがゆるくなる人は、WPI（乳糖を減らしたホエイ）やソイのプロテインが向くことがあります。": ["If milk upsets your stomach, WPI (whey with reduced lactose) or soy protein may suit you better.", "喝牛奶容易腹泻的人，WPI（减少乳糖的乳清）或大豆蛋白可能更适合。", "우유를 마시면 배가 불편한 분은 WPI(유당을 줄인 웨이)나 소이 프로틴이 맞을 수 있습니다."],
+  "甘味料": ["Sweeteners", "甜味剂", "감미료"],
+  "人工甘味料なし": ["No artificial sweeteners", "不含人工甜味剂", "인공감미료 없음"],
+  "甘味料なし": ["No sweeteners", "不含甜味剂", "감미료 없음"],
+  "アレルゲン": ["Allergens", "过敏原", "알레르기 유발 성분"],
+  "アレルギーのある方は、買う前に必ず商品ページの原材料とアレルゲンを確かめてください。成分の情報がない商品は、絞り込むと表示されません。": ["If you have allergies, always check the ingredients and allergens on the product page before buying. Products without ingredient info are hidden when filtering.", "有过敏的人，购买前请务必在商品页面确认原材料和过敏原。没有成分信息的商品在筛选时不会显示。", "알레르기가 있는 분은 구매 전에 반드시 상품 페이지에서 원재료와 알레르기 유발 성분을 확인해 주세요. 성분 정보가 없는 상품은 좁히면 표시되지 않습니다."],
+  "単位がちがう商品は比べられないので、種類ごとにまとめて安い順に並べています。": ["Items with different units can't be compared, so they are grouped by type and sorted by price within each type.", "单位不同的商品无法比较，因此按种类分组，并在组内按价格从低到高排列。", "단위가 다른 상품은 비교할 수 없어 종류별로 묶어 저렴한 순으로 나열했습니다."],
+  "月の予算から組み合わせを選ぶ ›": ["Choose a set by monthly budget ›", "按每月预算选择组合 ›", "월 예산으로 조합 고르기 ›"],
+  "{unit}の値段": ["Price {unit}", "{unit}价格", "{unit} 가격"],
+  "1か月あたり": ["Per month", "每月", "한 달당"],
+  "約{p}（毎日続けたとき）": ["About {p} (if used daily)", "约{p}（每天使用时）", "약 {p} (매일 사용할 때)"],
+  "予算から選ぶ": ["Shop by budget", "按预算选择", "예산으로 고르기"],
+  "目的と1か月の予算を入れると、予算の中でそろう組み合わせを出します。「毎月いくらかかるか」が先にわかります。": ["Choose a goal and a monthly budget, and we'll show a set that fits. You'll know up front how much it costs each month.", "选择目的和每月预算，即可显示预算内的组合。提前了解每月要花多少钱。", "목적과 한 달 예산을 넣으면 예산 안에서 갖출 수 있는 조합을 보여 드립니다. 매달 얼마가 드는지 먼저 알 수 있습니다."],
+  "目的": ["Goal", "目的", "목적"],
+  "1か月の予算": ["Monthly budget", "每月预算", "한 달 예산"],
+  "月{p}": ["{p}/month", "每月{p}", "월 {p}"],
+  "自分で入れる": ["Enter your own", "自行输入", "직접 입력"],
+  "円": ["yen", "日元", "엔"],
+  "{goal}・月{p}のプラン": ["{goal} plan · {p}/month", "{goal}·每月{p}的方案", "{goal}·월 {p} 플랜"],
+  "（予算まであと{p}）": ["({p} left in budget)", "（距离预算还剩{p}）", "(예산까지 {p} 남음)"],
+  "1か月分をまとめてカートへ": ["Add one month's worth to cart", "将一个月的量一起加入购物车", "한 달 치를 한꺼번에 장바구니에"],
+  "1か月あたり {p}": ["{p} per month", "每月 {p}", "한 달당 {p}"],
+  "1つで約{n}日分・1か月分は{q}個": ["One lasts about {n} days · {q} for a month", "一件约{n}天量·一个月需{q}件", "1개로 약 {n}일분·한 달 치는 {q}개"],
+  "1か月あたりは、毎日続けたときの平均です（送料は別）。今回カートに入れると、お支払いは{p}です。何日分もある商品は、次の月からは買わなくてよい月があります。": ["The monthly cost is an average for daily use (shipping not included). If you add these to your cart now, you'll pay {p}. Items that last many days may not need to be bought every month.", "每月金额是每天使用时的平均值（不含运费）。现在加入购物车需支付{p}。可用很多天的商品，有些月份不必再买。", "한 달당 금액은 매일 사용할 때의 평균입니다(배송비 별도). 지금 장바구니에 넣으면 결제 금액은 {p}입니다. 여러 날 쓰는 상품은 다음 달부터 사지 않아도 되는 달이 있습니다."],
+  "定期便にすると、さらに{d}%安くなります（参加しているお店だけ）。": ["With a subscription, it's {d}% cheaper (participating shops only).", "选择定期配送可再便宜{d}%（仅限参与的店铺）。", "정기배송으로 하면 {d}% 더 저렴해집니다(참여 가게만)."],
+  "この予算でそろう商品がありません。いちばん安い商品で、1か月あたり{p}からです。": ["Nothing fits this budget. The cheapest item starts at {p} per month.", "此预算内没有合适的商品。最便宜的商品每月{p}起。", "이 예산으로 갖출 수 있는 상품이 없습니다. 가장 저렴한 상품은 한 달당 {p}부터입니다."],
+  "体に合うかどうかから選びたい方は、体づくり診断へ": ["Want to choose by what suits your body? Try the body-building check", "想按是否适合身体来选择，请做健身诊断", "몸에 맞는지로 고르고 싶다면 몸만들기 진단으로"],
+  "含む": ["Contains", "含有", "포함"],
+  "少ない": ["Low", "较少", "적음"],
+  "含まない": ["None", "不含", "미포함"],
+  "1食あたり": ["per serving", "每份", "1회분당"],
+  "1回5gあたり": ["per 5 g serving", "每次5g", "1회 5g당"],
+  "1日あたり": ["per day", "每天", "1일당"],
+  "たんぱく質1gあたり": ["per 1 g of protein", "每1g蛋白质", "단백질 1g당"],
+  "1個あたり": ["per piece", "每个", "1개당"],
+  "乳": ["Milk", "乳", "우유"],
+  "大豆": ["Soy", "大豆", "대두"],
+  "小麦": ["Wheat", "小麦", "밀"],
+  "卵": ["Egg", "鸡蛋", "달걀"],
+  "スクラロース": ["Sucralose", "三氯蔗糖", "수크랄로스"],
+  "ステビア": ["Stevia", "甜菊糖", "스테비아"],
+  "アセスルファムK": ["Acesulfame K", "安赛蜜", "아세설팜칼륨"],
+  "日本": ["Japan", "日本", "일본"],
+  "アメリカ": ["USA", "美国", "미국"],
+  "ドイツ": ["Germany", "德国", "독일"],
+  "WPI ホエイプロテイン 1kg プレーン": ["WPI Whey Protein 1kg Plain", "WPI 乳清蛋白粉 1kg 原味", "WPI 웨이 프로틴 1kg 플레인"],
+  "乳糖を減らしたWPI（ホエイの一種）。甘味料なしのプレーン味で、牛乳でおなかがゆるくなる人にも。": ["WPI (a type of whey) with reduced lactose. Plain, with no sweeteners — good for people whose stomach is sensitive to milk.", "减少乳糖的WPI（乳清的一种）。无甜味剂的原味，也适合喝牛奶容易腹泻的人。", "유당을 줄인 WPI(웨이의 일종). 감미료 없는 플레인 맛으로, 우유를 마시면 배가 불편한 분에게도."],
+  "乳糖ひかえめ": ["Low lactose", "低乳糖", "유당 적게"],
+  "26g": ["26g", "26g", "26g"],
+  "110kcal": ["110kcal", "110kcal", "110kcal"],
 };
 delete TR["お店をくらべる_"];
 
@@ -4443,6 +4560,21 @@ const bestOffer = (p) => {
 const minPrice = (p) => Math.min(...p.offers.map((o) => o.price));
 // たんぱく質10gあたりの値段（プロテイン系どうしで比べられる）
 const per10g = (p) => (p.proteinG ? minPrice(p) / p.proteinG * 10 : null);
+// 1回・1日あたりの値段：同じ種類の商品は同じ単位（data.js の UNIT_RULES）でくらべる。いちばん安いお店で計算
+const unitPrice = (p) => {
+  const r = UNIT_RULES[p.sub];
+  const n = r && (r.by === "protein" ? p.proteinG : p.units);
+  return n ? { label: r.label, price: minPrice(p) / n } : null;
+};
+const yenUnit = (n) => (n < 100 ? "¥" + n.toFixed(1) : yen(n)); // 100円未満は小数1けたまで
+const unitLine = (p) => { const u = unitPrice(p); return u ? `${tx(u.label)} ${yenUnit(u.price)}` : ""; };
+// 成分：情報がない商品は null（絞り込むと表示されない）
+const hasIngredients = (p) => Array.isArray(p.allergens) && Array.isArray(p.sweetener) && !!p.origin && !!p.lactose;
+const sweetenerText = (p) => (p.sweetener.length ? p.sweetener.map((x) => t(x)).join("・") : t("なし"));
+const allergenText = (p) => (p.allergens.length ? p.allergens.map((x) => t(x)).join("・") : t("なし"));
+// 1か月あたりの金額（毎日続けたときの平均）と、1か月分にいる個数
+const perMonth = (p) => (p.lasts ? bestOffer(p).price * BUDGET.days / p.lasts : null);
+const monthQty = (p) => Math.max(1, Math.ceil(BUDGET.days / p.lasts));
 
 // ---- 保存（ブラウザの中だけ） ----
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -4761,7 +4893,7 @@ function thumb(p, big = false) {
 const stars = (r) => `<span class="stars" aria-label="${tx("評価")} ${r}">★ ${r.toFixed(1)}</span>`;
 
 function card(p) {
-  const pp = per10g(p);
+  const pp = per10g(p), ul = unitLine(p);
   const b = bestOffer(p);
   return `<article class="card">
     <a href="#/item/${p.id}" class="card-link">
@@ -4772,7 +4904,7 @@ function card(p) {
         <h3 class="card-name">${tx(p.name)}</h3>
         <div class="card-meta">${stars(p.rating)} <span class="muted">(${num(p.reviews)})</span></div>
         <div class="card-price">${yen(minPrice(p))}<span class="muted">〜</span></div>
-        ${pp ? `<div class="card-per">${tx("たんぱく質10gあたり")} ${yen(pp)}</div>` : ""}
+        ${ul ? `<div class="card-per">${ul}</div>` : pp ? `<div class="card-per">${tx("たんぱく質10gあたり")} ${yen(pp)}</div>` : ""}
         <div class="card-shops">${p.offers.length > 1 ? esc(t("{n}店が出品", { n: p.offers.length })) : esc(storeInfo(storeKey(p, b)).name)}${officialTag(storeKey(p, b))}</div>
       </div>
     </a>
@@ -4795,7 +4927,8 @@ const sortSelect = (sel, onchange, withProtein) => `<label class="sort">${tx("�
     <option value="pop" ${!sel || sel === "pop" ? "selected" : ""}>${tx("人気順")}</option>
     <option value="cheap" ${sel === "cheap" ? "selected" : ""}>${tx("安い順")}</option>
     <option value="rating" ${sel === "rating" ? "selected" : ""}>${tx("評価順")}</option>
-    ${withProtein ? `<option value="protein" ${sel === "protein" ? "selected" : ""}>${tx("たんぱく質コスパ順")}</option>` : ""}
+    ${withProtein ? `<option value="unit" ${sel === "unit" ? "selected" : ""}>${tx("1回・1日あたりが安い順")}</option>
+    <option value="protein" ${sel === "protein" ? "selected" : ""}>${tx("たんぱく質コスパ順")}</option>` : ""}
   </select></label>`;
 
 // 日本語以外のとき、値段が日本円であることを知らせる
@@ -4960,6 +5093,12 @@ function sortList(list, sort) {
   if (sort === "cheap") l.sort((a, b) => minPrice(a) - minPrice(b));
   else if (sort === "rating") l.sort((a, b) => b.rating - a.rating);
   else if (sort === "protein") l.sort((a, b) => (per10g(a) ?? 1e9) - (per10g(b) ?? 1e9));
+  else if (sort === "unit") {
+    // 単位がちがう商品どうしは比べられないので、同じ単位（種類）ごとにまとめて、その中で安い順
+    const subs = CATEGORIES.flatMap((c) => c.subs);
+    const key = (p) => { const u = unitPrice(p); return u ? [subs.indexOf(p.sub), u.price] : [1e6, 0]; };
+    l.sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1]; });
+  }
   else l.sort((a, b) => b.reviews - a.reviews);
   return l;
 }
@@ -4970,13 +5109,84 @@ function pageCategory(id, q) {
   const sub = q.get("sub");
   const sort = q.get("sort");
   if (c.groups) return pageCategoryDetailed(c, q);
-  const list = PRODUCTS.filter((p) => p.cat === id && (!sub || p.sub === sub));
+  const inCat = PRODUCTS.filter((p) => p.cat === id);
+  if (inCat.some(hasIngredients)) return pageCategoryIngredients(c, q, inCat);
+  const list = inCat.filter((p) => !sub || p.sub === sub);
   return `${crumbs([{ label: t(c.name) }])}
     <header class="page-head" style="--c:${c.color}">
       <h1>${tx(c.name)}</h1><p>${tx(c.desc)}</p>
     </header>
     ${filterBar(c.subs, { base: `#/cat/${id}`, sub, sort })}
     ${grid(sortList(list, sort))}`;
+}
+
+// ---- 成分と体質で絞る（サプリ・食品）：乳糖・甘味料・アレルゲン・製造国 ----
+//  アドレスの ?lac=low（乳糖が少ない・なし）&sw=noart（人工甘味料なし）|none（甘味料なし）&free=乳,大豆（含まない）&origin=日本
+function pageCategoryIngredients(c, q, inCat) {
+  const st = { sub: q.get("sub") || "", lac: q.get("lac") || "", sw: q.get("sw") || "", free: q.get("free") || "", origin: q.get("origin") || "", sort: q.get("sort") || "" };
+  const href = (change) => {
+    const n = { ...st, ...change };
+    const qs = Object.entries(n).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
+    return `#/cat/${c.id}${qs ? "?" + qs : ""}`;
+  };
+  const freeList = (s) => (s.free ? s.free.split(",") : []);
+  const toggleFree = (a) => { const f = new Set(freeList(st)); f.has(a) ? f.delete(a) : f.add(a); return { free: [...f].join(",") }; };
+  const art = new Set(INGREDIENT_FILTER.artificial);
+  const ingOn = (s) => s.lac || s.sw || s.free || s.origin;
+  const match = (p, s) => (!s.sub || p.sub === s.sub) && (!ingOn(s) || (hasIngredients(p)
+    && (!s.lac || p.lactose !== "あり")
+    && (s.sw !== "none" || !p.sweetener.length)
+    && (s.sw !== "noart" || !p.sweetener.some((x) => art.has(x)))
+    && freeList(s).every((a) => !p.allergens.includes(a))
+    && (!s.origin || p.origin === s.origin)));
+  const count = (change) => inCat.filter((p) => match(p, { ...st, ...change })).length;
+  const list = inCat.filter((p) => match(p, st));
+  const origins = [...new Set(inCat.filter(hasIngredients).map((p) => p.origin))];
+  const chip = (on, change, label, n = null) => `<a class="chip ${on ? "on" : ""} ${n === 0 && !on ? "off" : ""}" href="${href(change)}">${label}${n === null ? "" : ` <small>${n}</small>`}</a>`;
+  const active = [
+    st.lac && { label: t("乳糖が少ない・入っていない"), clear: { lac: "" } },
+    st.sw && { label: t(st.sw === "none" ? "甘味料なし" : "人工甘味料なし"), clear: { sw: "" } },
+    ...freeList(st).map((a) => ({ label: t("{a}を含まない", { a: t(a) }), clear: toggleFree(a) })),
+    st.origin && { label: `${t("製造国")}：${t(st.origin)}`, clear: { origin: "" } },
+  ].filter(Boolean);
+
+  return `${crumbs(st.sub ? [{ label: t(c.name), href: `#/cat/${c.id}` }, { label: t(st.sub) }] : [{ label: t(c.name) }])}
+    <header class="page-head" style="--c:${c.color}">
+      <h1>${tx(st.sub || c.name)}</h1><p>${tx(c.desc)}</p>
+    </header>
+    <div class="chips sub-chips">
+      ${chip(!st.sub, { sub: "" }, tx("すべて"), count({ sub: "" }))}
+      ${c.subs.map((s) => chip(st.sub === s, { sub: s }, tx(s), count({ sub: s }))).join("")}
+    </div>
+
+    <details class="filter-panel ing-panel" ${ingOn(st) ? "open" : ""}>
+      <summary>${tx("成分と体質で絞る")}</summary>
+      <div class="filter-row"><span class="filter-label">${tx("乳糖")}</span>
+        <div class="chips">${chip(!st.lac, { lac: "" }, tx("すべて"))}${chip(st.lac, { lac: "low" }, tx("乳糖が少ない・入っていない"), count({ lac: "low" }))}</div>
+      </div>
+      <p class="muted small ing-hint">${tx("牛乳でおなかがゆるくなる人は、WPI（乳糖を減らしたホエイ）やソイのプロテインが向くことがあります。")}</p>
+      <div class="filter-row"><span class="filter-label">${tx("甘味料")}</span>
+        <div class="chips">${chip(!st.sw, { sw: "" }, tx("すべて"))}${chip(st.sw === "noart", { sw: "noart" }, tx("人工甘味料なし"), count({ sw: "noart" }))}${chip(st.sw === "none", { sw: "none" }, tx("甘味料なし"), count({ sw: "none" }))}</div>
+      </div>
+      <div class="filter-row"><span class="filter-label">${tx("アレルゲン")}</span>
+        <div class="chips">${INGREDIENT_FILTER.allergens.map((a) => { const on = freeList(st).includes(a); return chip(on, toggleFree(a), esc(t("{a}を含まない", { a: t(a) })), on ? null : count({ free: [...freeList(st), a].join(",") })); }).join("")}</div>
+      </div>
+      <div class="filter-row"><span class="filter-label">${tx("製造国")}</span>
+        <div class="chips">${chip(!st.origin, { origin: "" }, tx("すべて"))}${origins.map((o) => chip(st.origin === o, { origin: o }, tx(o), count({ origin: o }))).join("")}</div>
+      </div>
+      <p class="muted small">${tx("アレルギーのある方は、買う前に必ず商品ページの原材料とアレルゲンを確かめてください。成分の情報がない商品は、絞り込むと表示されません。")}</p>
+    </details>
+
+    <div class="filters">
+      <div class="active-filters">
+        <strong>${esc(t("{n}件", { n: list.length }))}</strong>
+        ${active.map((a) => `<a class="chip on removable" href="${href(a.clear)}">${esc(a.label)} ×</a>`).join("")}
+        ${active.length > 1 ? `<a class="link small" href="${href({ lac: "", sw: "", free: "", origin: "" })}">${tx("すべて解除")}</a>` : ""}
+      </div>
+      ${sortSelect(st.sort, `location.hash='${href({ sort: "__SORT__" })}'.replace('__SORT__', this.value)`, true)}
+    </div>
+    ${st.sort === "unit" && !st.sub ? `<p class="muted small">${tx("単位がちがう商品は比べられないので、種類ごとにまとめて安い順に並べています。")}</p>` : ""}
+    ${grid(sortList(list, st.sort))}`;
 }
 
 // ---- 細かく分けたカテゴリ（ウェア）：種類・性別・サイズで絞り込む ----
@@ -5090,6 +5300,7 @@ function pageGoal(id) {
       <p class="muted small">${tx("いらない商品は、左上の × を押すとセットから外せます。")}</p>
       ${setPicker(set, removed, `'${id}'`, "starterExclude", "starterRestore", "starterRestoreAll")}
     </section>
+    <p class="budget-link"><a class="link" href="#/budget?goal=${id}&yen=${BUDGET.presets[1]}">${tx("月の予算から組み合わせを選ぶ ›")}</a></p>
 
     ${CATEGORIES.map((c) => {
       const items = list.filter((p) => p.cat === c.id);
@@ -5155,7 +5366,13 @@ function pageItem(id) {
       </fieldset>` : ""}
       <div class="item-goals">${p.goals.map((g) => `<a class="chip" href="#/goal/${g}">${tx(goalOf(g).name)}</a>`).join("")}</div>
       <table class="spec">${Object.entries(p.spec).map(([k, v]) => `<tr><th>${tx(k)}</th><td>${tx(v)}</td></tr>`).join("")}
+        ${unitPrice(p) ? `<tr><th>${esc(t("{unit}の値段", { unit: t(unitPrice(p).label) }))}</th><td><strong>${yenUnit(unitPrice(p).price)}</strong>${tx("（いちばん安いお店で計算）")}</td></tr>` : ""}
         ${pp ? `<tr><th>${tx("たんぱく質10gあたり")}</th><td><strong>${yen(pp)}</strong>${tx("（いちばん安いお店で計算）")}</td></tr>` : ""}
+        ${p.lasts ? `<tr><th>${tx("1か月あたり")}</th><td>${esc(t("約{p}（毎日続けたとき）", { p: yen(perMonth(p)) }))}</td></tr>` : ""}
+        ${hasIngredients(p) ? `<tr><th>${tx("甘味料")}</th><td>${esc(sweetenerText(p))}</td></tr>
+        <tr><th>${tx("アレルゲン")}</th><td>${esc(allergenText(p))}</td></tr>
+        <tr><th>${tx("乳糖")}</th><td>${tx({ あり: "含む", 少ない: "少ない", なし: "含まない" }[p.lactose] || p.lactose)}</td></tr>
+        <tr><th>${tx("製造国")}</th><td>${tx(p.origin)}</td></tr>` : ""}
       </table>
       <button class="btn-fav ${favs.has(p.id) ? "on" : ""}" onclick="toggleFav('${p.id}')">♥ ${tx(favs.has(p.id) ? "お気に入り済み" : "お気に入りに追加")}</button>
     </div>
@@ -5192,6 +5409,74 @@ function pageItem(id) {
     ${grid(related)}
   </section>` : ""}`;
 }
+
+// ---- 予算から選ぶ：目的と月の予算を入れると、予算の中でそろう組み合わせを出す ----
+//  対象は、なくなる商品（何日分か＝lasts がある、サプリ・食品）。1か月あたり＝おすすめのお店の値段 × 30日 ÷ 何日分
+//  選び方：同じ種類は1つまで。予算の中で「品数が多い → 評価の合計が高い → 安い」組み合わせ。プロテインは優先する
+function budgetPlan(goalId, budget) {
+  const cands = PRODUCTS.filter((p) => p.lasts && p.goals.includes(goalId)).sort((a, b) => b.rating - a.rating).slice(0, 14);
+  const score = (set) => set.length * 100 + set.reduce((s, p) => s + p.rating * 10 + (p.sub === "プロテイン" ? 50 : 0), 0);
+  let best = [], bestCost = 0;
+  const walk = (i, set, cost, subs) => {
+    if (cost > budget) return;
+    if (score(set) > score(best) || (score(set) === score(best) && cost < bestCost)) { best = [...set]; bestCost = cost; }
+    for (let j = i; j < cands.length; j++) {
+      const p = cands[j];
+      if (subs.has(p.sub)) continue;
+      set.push(p); subs.add(p.sub);
+      walk(j + 1, set, cost + perMonth(p), subs);
+      set.pop(); subs.delete(p.sub);
+    }
+  };
+  walk(0, [], 0, new Set());
+  return { items: best, cost: bestCost, cheapest: cands.length ? Math.min(...cands.map(perMonth)) : 0 };
+}
+
+function pageBudget(q) {
+  const goalId = goalOf(q.get("goal")) ? q.get("goal") : GOALS[0].id;
+  const budget = Math.max(0, Math.min(100000, Number(q.get("yen")) || BUDGET.presets[1]));
+  const plan = budgetPlan(goalId, budget);
+  const go = (g, y) => `#/budget?goal=${g}&yen=${y}`;
+  const payNow = plan.items.reduce((s, p) => s + bestOffer(p).price * monthQty(p), 0);
+  return `${crumbs([{ label: t("予算から選ぶ") }])}
+    <header class="page-head"><h1>${tx("予算から選ぶ")}</h1>
+      <p>${tx("目的と1か月の予算を入れると、予算の中でそろう組み合わせを出します。「毎月いくらかかるか」が先にわかります。")}</p></header>
+
+    <section class="section budget-form">
+      <div class="filter-row"><span class="filter-label">${tx("目的")}</span>
+        <div class="chips">${GOALS.map((g) => `<a class="chip ${g.id === goalId ? "on" : ""}" href="${go(g.id, budget)}">${tx(g.short)}</a>`).join("")}</div>
+      </div>
+      <div class="filter-row"><span class="filter-label">${tx("1か月の予算")}</span>
+        <div class="chips">${BUDGET.presets.map((y) => `<a class="chip ${y === budget ? "on" : ""}" href="${go(goalId, y)}">${esc(t("月{p}", { p: yen(y) }))}</a>`).join("")}
+          <label class="budget-input">${tx("自分で入れる")} <input type="number" min="0" max="100000" step="500" value="${budget}" aria-label="${tx("1か月の予算")}"
+            onchange="location.hash='#/budget?goal=${goalId}&yen='+Math.round(this.value || 0)"> ${tx("円")}</label></div>
+      </div>
+    </section>
+
+    ${plan.items.length ? `<section class="section">
+      <div class="starter-head">
+        <h2 class="section-title">${esc(t("{goal}・月{p}のプラン", { goal: t(goalOf(goalId).short), p: yen(budget) }))}</h2>
+        <div class="starter-total">${tx("1か月あたり")} <strong>${yen(plan.cost)}</strong>
+          <span class="muted small">${esc(t("（予算まであと{p}）", { p: yen(budget - plan.cost) }))}</span>
+          <button class="btn-primary" onclick="addBudget('${goalId}', ${budget})">${tx("1か月分をまとめてカートへ")}</button></div>
+      </div>
+      <div class="budget-list">${plan.items.map((p) => `<div class="budget-item">
+        ${card(p)}
+        <p class="budget-month"><strong>${esc(t("1か月あたり {p}", { p: yen(perMonth(p)) }))}</strong><br>
+          <span class="muted small">${esc(t("1つで約{n}日分・1か月分は{q}個", { n: p.lasts, q: monthQty(p) }))}</span></p>
+      </div>`).join("")}</div>
+      <p class="muted small">${esc(t("1か月あたりは、毎日続けたときの平均です（送料は別）。今回カートに入れると、お支払いは{p}です。何日分もある商品は、次の月からは買わなくてよい月があります。", { p: yen(payNow) }))}</p>
+      <p class="muted small">${esc(t("定期便にすると、さらに{d}%安くなります（参加しているお店だけ）。", { d: SUB.discount }))}</p>
+    </section>`
+    : `<p class="empty">${esc(t("この予算でそろう商品がありません。いちばん安い商品で、1か月あたり{p}からです。", { p: yen(plan.cheapest) }))}</p>`}
+    <p class="muted"><a class="link" href="#/shindan" onclick="shindanStep = 0">${tx("体に合うかどうかから選びたい方は、体づくり診断へ")}</a></p>`;
+}
+window.addBudget = (goalId, budget) => {
+  const next = { ...cart };
+  budgetPlan(goalId, budget).items.forEach((p) => { const k = cartKey(p.id, bestOffer(p).store, autoSize(p)); next[k] = (next[k] || 0) + monthQty(p); });
+  setCart(next);
+  location.hash = "#/cart";
+};
 
 function pageStore(key) {
   const s = storeInfo(decodeURIComponent(key || ""));
@@ -7910,6 +8195,7 @@ function drawerHTML() {
       <p class="drawer-label">${tx("さがす")}</p>
       ${link("#/brands", t("ブランドから探す"))}
       ${link("#/shindan", t("体づくり診断"))}
+      ${link("#/budget", t("予算から選ぶ"))}
       ${link("#/info", t("体づくり情報"))}
       ${link("#/news", t("お知らせ"))}
       ${CATEGORIES.map((x) => link(`#/cat/${x.id}`, t(x.name))).join("")}
@@ -8000,6 +8286,7 @@ function render() {
     item: () => pageItem(parts[1]),
     store: () => pageStore(parts[1]),
     search: () => pageSearch(q),
+    budget: () => pageBudget(q),
     info: () => (parts[1] === "post" ? pageInfoPost(parts[2]) : pageInfo(parts[1])),
     news: pageNews,
     shindan: () => (parts[1] === "result" ? pageShindanResult() : pageShindan()),
