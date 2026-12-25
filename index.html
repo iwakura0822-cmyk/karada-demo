@@ -3792,6 +3792,17 @@ const TR = {
   "乳糖ひかえめ": ["Low lactose", "低乳糖", "유당 적게"],
   "26g": ["26g", "26g", "26g"],
   "110kcal": ["110kcal", "110kcal", "110kcal"],
+  // ===== お店の商品登録：成分と1回あたりの値段 =====
+  "成分と1回あたりの値段": ["Ingredients and cost per serving", "成分与每次价格", "성분과 1회당 가격"],
+  "お客さまが「成分と体質で絞る」「1回あたりの値段」でくらべるときに使います。入れておくと、探している人に見つけてもらいやすくなります。": ["Used when customers filter by ingredients and body needs or compare cost per serving. Filling these in helps the right customers find your products.", "用于顾客“按成分与体质筛选”和比较“每次价格”。填写后，更容易被正在寻找的顾客发现。", "고객이 「성분·체질로 좁히기」와 「1회당 가격」으로 비교할 때 사용합니다. 입력해 두면 찾는 분이 발견하기 쉬워집니다."],
+  "この種類は「{unit}」の値段でくらべます。値段は自動で計算します": ["This type is compared by price {unit}. The price is calculated automatically.", "此类商品按“{unit}”的价格比较。价格会自动计算。", "이 종류는 「{unit}」 가격으로 비교합니다. 가격은 자동으로 계산합니다."],
+  "この種類は「{unit}」の値段でくらべます。上の「1つに入っているたんぱく質（g）」から自動で計算します": ["This type is compared by price {unit}. It is calculated automatically from “Protein per item (g)” above.", "此类商品按“{unit}”的价格比较。根据上面的“每件所含蛋白质（g）”自动计算。", "이 종류는 「{unit}」 가격으로 비교합니다. 위의 「1개에 들어 있는 단백질(g)」로 자동 계산합니다."],
+  "1つに何回分入っているか": ["Servings per item", "每件含几次的量", "1개에 몇 회분이 들어 있는지"],
+  "例：日本": ["e.g. Japan", "例：日本", "예: 일본"],
+  "例：スクラロース、ステビア（入っていなければ「なし」）": ["e.g. sucralose, stevia (enter “なし” if none)", "例：三氯蔗糖、甜菊糖（不含则填写“なし”）", "예: 수크랄로스, 스테비아 (없으면 「なし」)"],
+  "少ない（WPIなど）": ["Low (e.g. WPI)", "较少（如WPI）", "적음 (WPI 등)"],
+  "（未選択）": ["(Not selected)", "（未选择）", "(선택 안 함)"],
+  "ブランド名が「{name}」の商品がまだありません。商品の「ブランド名」に入れてください。": ["There are no products with the brand name “{name}” yet. Enter it in the product’s “Brand name”.", "还没有品牌名为“{name}”的商品。请在商品的“品牌名”中填写。", "브랜드명이 「{name}」인 상품이 아직 없습니다. 상품의 「브랜드명」에 입력해 주세요."],
 };
 delete TR["お店をくらべる_"];
 
@@ -4619,9 +4630,11 @@ const unitPrice = (p) => {
 const yenUnit = (n) => (n < 100 ? "¥" + n.toFixed(1) : yen(n)); // 100円未満は小数1けたまで
 const unitLine = (p) => { const u = unitPrice(p); return u ? `${tx(u.label)} ${yenUnit(u.price)}` : ""; };
 // 成分：情報がない商品は null（絞り込むと表示されない）
-const hasIngredients = (p) => Array.isArray(p.allergens) && Array.isArray(p.sweetener) && !!p.origin && !!p.lactose;
-const sweetenerText = (p) => (p.sweetener.length ? p.sweetener.map((x) => t(x)).join("・") : t("なし"));
-const allergenText = (p) => (p.allergens.length ? p.allergens.map((x) => t(x)).join("・") : t("なし"));
+//  お店が入れた商品は「スクラロース、アセスルファムK」のような文字なので、区切って一覧にする（「なし」は空の一覧）
+const toList = (v) => (Array.isArray(v) ? v : String(v ?? "").split(/[、,，・/／\s]+/).map((x) => x.trim()).filter((x) => x && x !== "なし"));
+const hasIngredients = (p) => (Array.isArray(p.allergens) || String(p.allergens ?? "").trim() !== "") && (Array.isArray(p.sweetener) || String(p.sweetener ?? "").trim() !== "") && !!p.origin && !!p.lactose;
+const sweetenerText = (p) => { const l = toList(p.sweetener); return l.length ? l.map((x) => t(x)).join("・") : t("なし"); };
+const allergenText = (p) => { const l = toList(p.allergens); return l.length ? l.map((x) => t(x)).join("・") : t("なし"); };
 // 1か月あたりの金額（毎日続けたときの平均）と、1か月分にいる個数
 const perMonth = (p) => (p.lasts ? bestOffer(p).price * BUDGET.days / p.lasts : null);
 const monthQty = (p) => Math.max(1, Math.ceil(BUDGET.days / p.lasts));
@@ -5185,9 +5198,9 @@ function pageCategoryIngredients(c, q, inCat) {
   const ingOn = (s) => s.lac || s.sw || s.free || s.origin;
   const match = (p, s) => (!s.sub || p.sub === s.sub) && (!ingOn(s) || (hasIngredients(p)
     && (!s.lac || p.lactose !== "あり")
-    && (s.sw !== "none" || !p.sweetener.length)
-    && (s.sw !== "noart" || !p.sweetener.some((x) => art.has(x)))
-    && freeList(s).every((a) => !p.allergens.includes(a))
+    && (s.sw !== "none" || !toList(p.sweetener).length)
+    && (s.sw !== "noart" || !toList(p.sweetener).some((x) => art.has(x)))
+    && freeList(s).every((a) => !toList(p.allergens).includes(a))
     && (!s.origin || p.origin === s.origin)));
   const count = (change) => inCat.filter((p) => match(p, { ...st, ...change })).length;
   const list = inCat.filter((p) => match(p, st));
@@ -6831,7 +6844,7 @@ const newPid = () => "sp" + Date.now().toString(36) + Math.random().toString(36)
 const unapprove = (sh, i) => { const id = sh.products[i]?.id; if (id && sh.approvedIds) sh.approvedIds = sh.approvedIds.filter((x) => x !== id); };
 if (/[?&]approved\b/.test(location.search) && !sellerShop()) saveSeller(newSellerShop(load("lastRequest", null)));
 const newSellerItem = (brand = "") => ({ id: newPid(), name: "", brand, cat: CATEGORIES[0].id, sub: CATEGORIES[0].subs[0], price: "", stock: "", point: 0, lasts: "", desc: "", photos: [],
-  sizes: "", proteinG: "", volume: "", ingredients: "", allergens: "", nutrition: "" });
+  sizes: "", proteinG: "", volume: "", ingredients: "", allergens: "", nutrition: "", units: "", sweetener: "", origin: "", lactose: "" });
 // サイズを選ぶ商品（ウェアは必須、スポーツ用品は任意）と、食品の表示が要る商品（サプリ・食品）
 const SIZE_CATS = ["wear", "sports"], FOOD_CATS = ["supplement", "food"];
 const sizeList = (v) => String(v || "").split(/[,、，\s]+/).map((x) => x.trim()).filter(Boolean);
@@ -7047,6 +7060,17 @@ function pageSeller() {
         ${pf(p, "ingredients", "原材料名", "textarea", { req: true, rows: 2, max: 800, ph: "例：乳清たんぱく（乳成分を含む）、ココアパウダー、甘味料（スクラロース）" })}
         ${pf(p, "allergens", "アレルギー物質", "text", { req: true, ph: "例：乳、大豆（入っていなければ「なし」）" })}
         ${pf(p, "nutrition", "栄養成分表示", "textarea", { req: true, rows: 2, max: 600, ph: "例：1食30gあたり　エネルギー117kcal、たんぱく質21.6g、脂質1.9g、炭水化物3.5g、食塩相当量0.3g" })}
+        <p class="seller-food-head"><strong>${tx("成分と1回あたりの値段")}</strong> <span class="muted small">${tx("お客さまが「成分と体質で絞る」「1回あたりの値段」でくらべるときに使います。入れておくと、探している人に見つけてもらいやすくなります。")}</span></p>
+        <div class="seller-row">
+          ${UNIT_RULES[p.sub]?.by === "units" ? pf(p, "units", "1つに何回分入っているか", "number", { note: t("この種類は「{unit}」の値段でくらべます。値段は自動で計算します", { unit: t(UNIT_RULES[p.sub].label) }) })
+            : UNIT_RULES[p.sub]?.by === "protein" ? `<p class="muted small">${esc(t("この種類は「{unit}」の値段でくらべます。上の「1つに入っているたんぱく質（g）」から自動で計算します", { unit: t(UNIT_RULES[p.sub].label) }))}</p>` : ""}
+          ${pf(p, "origin", "製造国", "text", { ph: "例：日本" })}
+        </div>
+        <div class="seller-row">
+          ${pf(p, "sweetener", "甘味料", "text", { ph: "例：スクラロース、ステビア（入っていなければ「なし」）" })}
+          <label class="field"><span>${tx("乳糖")} <i>${tx("任意")}</i></span><select data-p="lactose" ${dis}>
+            ${[["", "（未選択）"], ["あり", "含む"], ["少ない", "少ない（WPIなど）"], ["なし", "含まない"]].map(([v, l]) => `<option value="${v}" ${p.lactose === v ? "selected" : ""}>${tx(l)}</option>`).join("")}</select></label>
+        </div>
       </div>` : ""}
       <label class="field"><span>${tx("商品の説明")} <i>${tx("任意")}</i></span><textarea data-p="desc" rows="3" maxlength="600" ${dis}>${esc(p.desc)}</textarea></label>
       ${locked ? "" : `<button type="button" class="btn-ghost small-btn" onclick="sellerRemove(${i})">${tx("この商品を消す")}</button>`}
@@ -7222,6 +7246,7 @@ window.sellerChange = (e) => {
   sellerInput(e);
   if (e.target.dataset.b === "on") return render(); // ブランドのページの入力欄を出し入れ
   if (["bizType", "returnOk"].includes(e.target.dataset.s)) return render(); // 「会社名／屋号と氏名」、返品の期間・送料の欄を出し入れ
+  if (e.target.dataset.p === "sub") return render(); // 種類で「1回あたり」の単位が変わる
   if (e.target.dataset.p !== "cat") return;
   const sh = sellerShop(), i = +e.target.closest(".seller-item").dataset.i;
   sh.products[i].sub = catOf(sh.products[i].cat).subs[0];
@@ -7432,7 +7457,8 @@ window.sellerApprove = () => {
 if (/[?&]sample\b/.test(location.search)) {
   const cat = CATEGORIES[0], bname = "サンプルブランド";
   const mk = (name, price, photo) => ({ ...newSellerItem(bname), name, price, stock: 50, cat: cat.id, sub: cat.subs[0], desc: "試作品のサンプル商品です。", photos: [photo],
-    volume: "1kg", ingredients: "乳たんぱく", allergens: "乳", nutrition: "1食30gあたり たんぱく質24g" });
+    volume: "1kg", ingredients: "乳たんぱく", allergens: "乳", nutrition: "1食30gあたり たんぱく質24g",
+    units: 33, proteinG: 792, sweetener: "スクラロース", origin: "日本", lactose: "あり" });
   const sh = newSellerShop({ company: "サンプルストア", email: "shop@example.com", tel: "03-0000-0000" });
   Object.assign(sh.store, { intro: "体づくりの食品とサプリを扱うお店です（試作品のサンプル）。", phone: "03-0000-0000", bizName: "株式会社サンプル", rep: "山田 太郎",
     zip: "100-0001", address: "東京都千代田区サンプル1-1-1", freeOver: 5000, remoteFreeOver: 9800, shipFrom: "東京都" });
